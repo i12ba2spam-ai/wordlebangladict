@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>E2B 5-Letter Dictionary (6261 Words)</title>
+<title>E2B 5-LETTER Dictionary (6261 Words)</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -32,6 +32,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   h1 {
     margin: 0;
@@ -39,13 +40,24 @@
     letter-spacing: 0.8px;
     color: #b59f3b;
   }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .nav-link {
-    font-size: 0.8rem;
-    color: #6aaa64;
+    font-size: 0.78rem;
+    color: #d1d5db;
     text-decoration: none;
     border: 1px solid #3a3a3c;
     padding: 4px 8px;
     border-radius: 6px;
+  }
+  .nav-link.current {
+    background: #b59f3b;
+    color: #121213;
+    border-color: #b59f3b;
+    font-weight: 700;
   }
   #count {
     font-size: 0.85rem;
@@ -102,7 +114,7 @@
   }
   .letters button.active {
     background: #b59f3b;
-    color: #fff;
+    color: #121213;
     border-color: #b59f3b;
   }
   main {
@@ -117,11 +129,40 @@
     padding: 14px 10px;
     border-bottom: 1px solid #272729;
   }
+  .word-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
   .word {
     font-weight: 700;
     font-size: 1.05rem;
     letter-spacing: 2px;
     color: #c9b458;
+  }
+  .speak-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #272729;
+    border: 1px solid #3a3a3c;
+    color: #d1d5db;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .speak-btn:hover, .speak-btn:active {
+    background: #b59f3b;
+    border-color: #b59f3b;
+    color: #121213;
+  }
+  .speak-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
   }
   .meaning {
     font-size: 1rem;
@@ -138,7 +179,7 @@
     border-radius: 50%;
     border: none;
     background: #b59f3b;
-    color: #fff;
+    color: #121213;
     font-size: 1.2rem;
     font-weight: bold;
     box-shadow: 0 4px 12px rgba(0,0,0,0.45);
@@ -152,10 +193,10 @@
 <header>
   <div class="top-bar">
     <div class="title-row">
-      <h1>E2B 5-LETTER DICTIONARY</h1>
-      <div style="display:flex;align-items:center;gap:8px;">
+      <h1>E2B 5-LETTER</h1>
+      <div class="nav-links">
         <span id="count">6261 words</span>
-        <a class="nav-link" href="index.html">Wordle List →</a>
+        <a class="nav-link" href="index.html">Wordle</a><a class="nav-link current" href="e2b.html">5-Letter</a><a class="nav-link" href="e2b_6letter.html">6-Letter</a>
       </div>
     </div>
     <div class="search-wrap">
@@ -177,6 +218,35 @@ const countEl = document.getElementById("count");
 const lettersEl = document.getElementById("letters");
 const topBtn = document.getElementById("topBtn");
 let activeLetter = "ALL";
+let usVoice = null;
+
+function loadUSVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const voices = window.speechSynthesis.getVoices();
+  usVoice =
+    voices.find(v => v.lang === "en-US" && v.name.includes("Google")) ||
+    voices.find(v => v.lang === "en-US" && v.name.includes("Natural")) ||
+    voices.find(v => v.lang === "en-US" || v.lang === "en_US") ||
+    voices.find(v => v.lang.startsWith("en-US"));
+}
+
+if ("speechSynthesis" in window) {
+  loadUSVoice();
+  window.speechSynthesis.onvoiceschanged = loadUSVoice;
+}
+
+function speakUS(word) {
+  if (!("speechSynthesis" in window)) {
+    alert("Audio pronunciation is not supported in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(word.toLowerCase());
+  utter.lang = "en-US";
+  if (usVoice) utter.voice = usVoice;
+  utter.rate = 0.92;
+  window.speechSynthesis.speak(utter);
+}
 
 ["ALL", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].forEach(ch => {
   const btn = document.createElement("button");
@@ -192,6 +262,8 @@ let activeLetter = "ALL";
   lettersEl.appendChild(btn);
 });
 
+const SPEAKER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`;
+
 function render() {
   const q = searchEl.value.trim().toLowerCase();
   clearBtn.style.display = q ? "block" : "none";
@@ -204,7 +276,10 @@ function render() {
   countEl.textContent = `${filtered.length} words`;
   listEl.innerHTML = filtered.map(item => `
     <div class="card">
-      <div class="word">${item.w}</div>
+      <div class="word-row">
+        <div class="word">${item.w}</div>
+        <button class="speak-btn" onclick="speakUS('${item.w}')" title="US Pronunciation" aria-label="Pronounce ${item.w} in US English">${SPEAKER_ICON}</button>
+      </div>
       <div class="meaning">${item.m}</div>
     </div>
   `).join("");
